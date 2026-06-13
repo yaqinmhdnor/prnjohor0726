@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Center Dashboard</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --accent:    #58a6ff;
+      --accent2:   #3fb950;
+      --accent3:   #f78166;
+      --accent4:   #d29922;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --radius:    10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    header .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    header h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: .4px; }
+    header .subtitle { color: var(--muted); font-size: .82rem; }
+
+    header .time {
+      margin-left: auto;
+      font-size: .9rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Main layout ── */
+    main {
+      flex: 1;
+      padding: 28px;
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-auto-rows: min-content;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .card-title { font-size: .95rem; font-weight: 600; }
+    .card-value { font-size: 2rem; font-weight: 700; letter-spacing: -1px; }
+    .card-trend { font-size: .8rem; color: var(--muted); }
+    .card-trend .up   { color: var(--accent2); }
+    .card-trend .down { color: var(--accent3); }
+
+    /* ── Status badge ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+    .badge.online  { background: rgba(63,185,80,.15);  color: var(--accent2); }
+    .badge.warning { background: rgba(210,153,34,.15); color: var(--accent4); }
+    .badge.offline { background: rgba(247,129,102,.15);color: var(--accent3); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* ── Progress bar ── */
+    .progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+
+    /* ── Activity feed ── */
+    .feed { display: flex; flex-direction: column; gap: 10px; }
+    .feed-item { display: flex; gap: 10px; align-items: flex-start; }
+    .feed-dot {
+      width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+    }
+    .feed-text { font-size: .85rem; line-height: 1.4; }
+    .feed-time { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Wide card spanning 2 cols ── */
+    .card.wide { grid-column: span 2; }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    thead th {
+      text-align: left; color: var(--muted); font-weight: 500;
+      padding: 0 0 8px; border-bottom: 1px solid var(--border);
+    }
+    tbody tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+    tbody td { padding: 9px 0; vertical-align: middle; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 14px;
+      font-size: .78rem; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      main { padding: 16px; grid-template-columns: 1fr; }
+      .card.wide { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛰️</div>
+  <div>
+    <h1>Command Center Dashboard</h1>
+    <div class="subtitle">Johor State Operations — Real-time Overview</div>
+  </div>
+  <div class="time" id="clock">--:--:--</div>
+</header>
+
+<main>
+
+  <!-- Stat cards -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(88,166,255,.15);">📋</div>
+      <span class="card-title">Active Tasks</span>
+    </div>
+    <div class="card-value" style="color:var(--accent)">48</div>
+    <div class="card-trend"><span class="up">↑ 12%</span> vs last week</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(63,185,80,.15);">✅</div>
+      <span class="card-title">Completed</span>
+    </div>
+    <div class="card-value" style="color:var(--accent2)">213</div>
+    <div class="card-trend"><span class="up">↑ 8%</span> this month</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(247,129,102,.15);">⚠️</div>
+      <span class="card-title">Pending Review</span>
+    </div>
+    <div class="card-value" style="color:var(--accent3)">7</div>
+    <div class="card-trend"><span class="down">+3</span> since yesterday</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(210,153,34,.15);">👥</div>
+      <span class="card-title">Personnel Online</span>
+    </div>
+    <div class="card-value" style="color:var(--accent4)">34</div>
+    <div class="card-trend">of 50 total</div>
+  </div>
+
+  <!-- System Status -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(88,166,255,.15);">🖥️</div>
+      <span class="card-title">System Status</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:.85rem">Main Server</span>
+        <span class="badge online"><span class="dot"></span>Online</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:.85rem">Backup Node</span>
+        <span class="badge online"><span class="dot"></span>Online</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:.85rem">Analytics DB</span>
+        <span class="badge warning"><span class="dot"></span>High Load</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:.85rem">Legacy Module</span>
+        <span class="badge offline"><span class="dot"></span>Offline</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resource Usage -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(63,185,80,.15);">📊</div>
+      <span class="card-title">Resource Usage</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>CPU</span><span>62%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:62%;background:var(--accent)"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Memory</span><span>74%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:74%;background:var(--accent4)"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Storage</span><span>38%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:38%;background:var(--accent2)"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Network</span><span>55%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:55%;background:var(--accent3)"></div></div>
+    </div>
+  </div>
+
+  <!-- Activity Feed -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(88,166,255,.15);">📡</div>
+      <span class="card-title">Recent Activity</span>
+    </div>
+    <div class="feed">
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent2)"></div>
+        <div>
+          <div class="feed-text">Report #JH-2024-089 submitted by Ahmad Razif</div>
+          <div class="feed-time">2 min ago</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent4)"></div>
+        <div>
+          <div class="feed-text">Task #T-441 escalated — awaiting approval</div>
+          <div class="feed-time">15 min ago</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent)"></div>
+        <div>
+          <div class="feed-text">Monthly analytics export completed</div>
+          <div class="feed-time">1 hr ago</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent3)"></div>
+        <div>
+          <div class="feed-text">Legacy module went offline — maintenance mode</div>
+          <div class="feed-time">3 hr ago</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent2)"></div>
+        <div>
+          <div class="feed-text">Backup sync completed successfully</div>
+          <div class="feed-time">6 hr ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(210,153,34,.15);">⚡</div>
+      <span class="card-title">Quick Actions</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button onclick="alert('Generating report…')" style="width:100%;padding:9px 14px;border-radius:var(--radius);border:1px solid var(--border);background:rgba(88,166,255,.1);color:var(--accent);cursor:pointer;font-size:.875rem;text-align:left;">📄 Generate Report</button>
+      <button onclick="alert('Broadcasting alert…')" style="width:100%;padding:9px 14px;border-radius:var(--radius);border:1px solid var(--border);background:rgba(247,129,102,.1);color:var(--accent3);cursor:pointer;font-size:.875rem;text-align:left;">🚨 Broadcast Alert</button>
+      <button onclick="alert('Syncing data…')" style="width:100%;padding:9px 14px;border-radius:var(--radius);border:1px solid var(--border);background:rgba(63,185,80,.1);color:var(--accent2);cursor:pointer;font-size:.875rem;text-align:left;">🔄 Sync All Data</button>
+      <button onclick="alert('Exporting logs…')" style="width:100%;padding:9px 14px;border-radius:var(--radius);border:1px solid var(--border);background:rgba(210,153,34,.1);color:var(--accent4);cursor:pointer;font-size:.875rem;text-align:left;">📦 Export Logs</button>
+    </div>
+  </div>
+
+  <!-- Personnel Table (wide) -->
+  <div class="card wide">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(88,166,255,.15);">👤</div>
+      <span class="card-title">Personnel Overview</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Unit</th>
+          <th>Status</th>
+          <th>Tasks</th>
+          <th>Last Active</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ahmad Razif</td><td>Operations</td>
+          <td><span class="badge online"><span class="dot"></span>Online</span></td>
+          <td>5</td><td>Just now</td>
+        </tr>
+        <tr>
+          <td>Siti Norzalia</td><td>Analytics</td>
+          <td><span class="badge online"><span class="dot"></span>Online</span></td>
+          <td>3</td><td>4 min ago</td>
+        </tr>
+        <tr>
+          <td>Mohd Faiz</td><td>IT Support</td>
+          <td><span class="badge warning"><span class="dot"></span>Busy</span></td>
+          <td>8</td><td>12 min ago</td>
+        </tr>
+        <tr>
+          <td>Nurul Izzah</td><td>Planning</td>
+          <td><span class="badge online"><span class="dot"></span>Online</span></td>
+          <td>2</td><td>20 min ago</td>
+        </tr>
+        <tr>
+          <td>Khairul Anwar</td><td>Field Ops</td>
+          <td><span class="badge offline"><span class="dot"></span>Offline</span></td>
+          <td>6</td><td>2 hr ago</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer>
+  Command Center Dashboard — Johor State Operations &nbsp;|&nbsp; &copy; 2024
+</footer>
+
+<script>
+  // Live clock
+  function tick() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-MY', { hour12: false });
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
